@@ -4,7 +4,7 @@ import '../viewmodels/auth_viewmodel.dart';
 import 'doctor_home.dart';
 import 'package:stroke_rehab_emg_app/views/auth/doctor_registration_view.dart';
 import 'patient_home_view.dart';
-import '../constants/app_theme.dart';
+import 'package:stroke_rehab_emg_app/constants/app_theme.dart';
 
 class LoginView extends StatefulWidget {
   const LoginView({super.key});
@@ -36,15 +36,18 @@ class _LoginViewState extends State<LoginView> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) => DoctorHome(doctor: authViewModel.currentDoctor!),
+            builder: (_) => DoctorHome(
+              doctor: authViewModel.currentDoctor!,
+            ),
           ),
         );
       } else if (authViewModel.isPatient) {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) =>
-                PatientHomeView(patient: authViewModel.currentPatient!),
+            builder: (_) => PatientHomeView(
+              patient: authViewModel.currentPatient!,
+            ),
           ),
         );
       }
@@ -81,19 +84,25 @@ class _LoginViewState extends State<LoginView> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Logo or Icon
-                const Icon(
+                /// ICON
+                Icon(
                   Icons.medical_services_outlined,
                   size: 80,
                   color: Theme.of(context).colorScheme.primary,
                 ),
+
                 const SizedBox(height: 24),
+
+                /// TITLE
                 Text(
                   "Stroke Rehab",
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.displayLarge,
                 ),
+
                 const SizedBox(height: 8),
+
+                /// SUBTITLE
                 Text(
                   "Empowering Recovery Through Technology",
                   textAlign: TextAlign.center,
@@ -101,9 +110,10 @@ class _LoginViewState extends State<LoginView> {
                         color: Theme.of(context).textTheme.bodySmall?.color,
                       ),
                 ),
+
                 const SizedBox(height: 48),
 
-                // Email Field
+                /// EMAIL
                 TextFormField(
                   controller: emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -121,9 +131,10 @@ class _LoginViewState extends State<LoginView> {
                     return null;
                   },
                 ),
+
                 const SizedBox(height: 16),
 
-                // Password Field
+                /// PASSWORD
                 TextFormField(
                   controller: passwordController,
                   obscureText: _obscurePassword,
@@ -153,9 +164,10 @@ class _LoginViewState extends State<LoginView> {
                     return null;
                   },
                 ),
+
                 const SizedBox(height: 32),
 
-                // Login Button
+                /// LOGIN BUTTON
                 ElevatedButton(
                   onPressed: authViewModel.isLoading ? null : login,
                   child: authViewModel.isLoading
@@ -169,8 +181,10 @@ class _LoginViewState extends State<LoginView> {
                         )
                       : const Text("Sign In"),
                 ),
+
                 const SizedBox(height: 16),
 
+                /// REGISTER DOCTOR
                 TextButton(
                   onPressed: () {
                     Navigator.push(
@@ -185,15 +199,17 @@ class _LoginViewState extends State<LoginView> {
                     style: TextStyle(color: Colors.blueAccent),
                   ),
                 ),
+
                 const SizedBox(height: 16),
 
-                // Footer
+                /// FORGOT PASSWORD
                 TextButton(
                   onPressed: () {},
-                  child: const Text(
+                  child: Text(
                     "Forgot Password?",
                     style: TextStyle(
-                        color: Theme.of(context).textTheme.bodySmall?.color),
+                      color: Theme.of(context).textTheme.bodySmall?.color,
+                    ),
                   ),
                 ),
               ],

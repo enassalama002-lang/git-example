@@ -1,91 +1,88 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/doctor_model.dart';
-import '../models/patient_model.dart'; // ستحتاج لتعديل هذا لاحقًا ليتوافق مع Firestore
+import '../models/patient_model.dart';
 import '../services/auth_service.dart';
-import '../services/firebase_service.dart';
 
 class AuthViewModel extends ChangeNotifier {
   final AuthService _authService = AuthService();
-  User? _firebaseUser;
+  User? _user;
   Doctor? _currentDoctor;
-  Patient? _currentPatient; // ستحتاج لتعديل هذا لاحقًا
+  Patient? _currentPatient;
   bool _isLoading = false;
   String? _errorMessage;
+  String? _role;
 
   AuthViewModel() {
-    _authService.user.listen((user) {
-      _firebaseUser = user;
+    // مراقبة حالة تسجيل الدخول لحظياً
+    _authService.authStateChanges.listen((user) async {
+      _user = user;
       if (user != null) {
-        _checkUserRole(user.uid);
+        await _fetchUserData(user.uid);
       } else {
         _currentDoctor = null;
         _currentPatient = null;
+        _role = null;
         notifyListeners();
       }
     });
   }
 
-  User? get firebaseUser => _firebaseUser;
+  // Getters
+  User? get user => _user;
   Doctor? get currentDoctor => _currentDoctor;
   Patient? get currentPatient => _currentPatient;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  String? get role => _role;
 
-  bool get isDoctor => _currentDoctor != null;
-  bool get isPatient => _currentPatient != null; // ستحتاج لتعديل هذا لاحقًا
-  bool get isAuthenticated => _firebaseUser != null;
+  bool get isDoctor => _role == 'doctor';
+  bool get isPatient => _role == 'patient';
+  bool get isAuthenticated => _user != null;
 
-  Future<void> _checkUserRole(String uid) async {
+  // جلب بيانات المستخدم الحالية من Firestore
+  Future<void> _fetchUserData(String uid) async {
     try {
-      DocumentSnapshot docSnapshot =
-          await FirebaseService.firestore.collection('doctors').doc(uid).get();
-      if (docSnapshot.exists) {
-        _currentDoctor = Doctor.fromFirestore(docSnapshot);
+      _role = await _authService.getUserRole(uid);
+      
+      if (_role == 'doctor') {
+        DocumentSnapshot doc = await _authService.getDoctorData(uid);
+        _currentDoctor = Doctor.fromFirestore(doc);
         _currentPatient = null;
-      } else {
-        // هنا يمكنك التحقق مما إذا كان المستخدم مريضًا
-        // حاليًا، نفترض أنه إذا لم يكن طبيبًا، فهو مريض (أو لا يملك دورًا محددًا بعد)
-        // ستحتاج لتعديل هذا الجزء ليتناسب مع نموذج المريض الخاص بك في Firestore
+      } else if (_role == 'patient') {
+        DocumentSnapshot doc = await _authService.getPatientData(uid);
+        _currentPatient = Patient.fromFirestore(doc);
         _currentDoctor = null;
-        _currentPatient = Patient(
-            uid: uid,
-            name: _firebaseUser!.displayName ?? 'Patient',
-            email: _firebaseUser!.email ?? ''); // مثال مؤقت
       }
+      notifyListeners();
     } catch (e) {
-      _errorMessage = e.toString();
-    } finally {
+      _errorMessage = "Error fetching user data: ${e.toString()}";
       notifyListeners();
     }
   }
 
+  // تسجيل الدخول الحقيقي عبر Firebase
   Future<bool> login(String email, String password) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      await _authService.signInWithEmailAndPassword(email, password);
+      await _authService.signIn(email, password);
       _isLoading = false;
       notifyListeners();
       return true;
-    } on FirebaseAuthException catch (e) {
-      _errorMessage = e.message;
-      _isLoading = false;
-      notifyListeners();
-      return false;
     } catch (e) {
-      _errorMessage = "An unexpected error occurred: ${e.toString()}";
+      _errorMessage = "Login failed: ${e.toString()}";
       _isLoading = false;
       notifyListeners();
       return false;
     }
   }
 
-  Future<bool> registerDoctor(
-      String name, String email, String password) async {
+  // تسجيل طبيب جديد في Firestore مباشرة
+  Future<bool> registerDoctor(String name, String email, String password) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -95,26 +92,16 @@ class AuthViewModel extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
       return true;
-    } on FirebaseAuthException catch (e) {
-      _errorMessage = e.message;
-      _isLoading = false;
-      notifyListeners();
-      return false;
     } catch (e) {
-      _errorMessage = "An unexpected error occurred: ${e.toString()}";
+      _errorMessage = "Registration failed: ${e.toString()}";
       _isLoading = false;
       notifyListeners();
       return false;
     }
   }
 
+  // تسجيل الخروج
   Future<void> logout() async {
-    _isLoading = true;
-    notifyListeners();
     await _authService.signOut();
-    _currentDoctor = null;
-    _currentPatient = null;
-    _isLoading = false;
-    notifyListeners();
   }
 }

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../models/patient_model.dart'; // تأكدي إن الملف موجود ومساره صحيح
+import '../models/patient_model.dart';
 
 class AddPatientView extends StatefulWidget {
   const AddPatientView({super.key});
@@ -10,6 +10,7 @@ class AddPatientView extends StatefulWidget {
 
 class _AddPatientViewState extends State<AddPatientView> {
   final _formKey = GlobalKey<FormState>();
+
   final TextEditingController nameController = TextEditingController();
   final TextEditingController ageController = TextEditingController();
   final TextEditingController heartRateController = TextEditingController();
@@ -17,9 +18,35 @@ class _AddPatientViewState extends State<AddPatientView> {
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
 
+  void _savePatient() {
+    if (_formKey.currentState!.validate()) {
+      final newPatient = Patient(
+        uid: DateTime.now().millisecondsSinceEpoch.toString(), // uid مؤقت
+        id: "P00${demoPatients.length + 1}",
+        name: nameController.text,
+        email: emailController.text,
+        age: int.parse(ageController.text),
+        heartRate: int.parse(heartRateController.text),
+        bloodPressure: bpController.text,
+        emgStatus: "Normal",
+        feedback: const [],
+      );
+
+      demoPatients.add(newPatient);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Patient added successfully!"),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      Navigator.pop(context, true);
+    }
+  }
+
   @override
   void dispose() {
-    // مهم جدًا تفريغ الـ Controllers لتجنب memory leak
     nameController.dispose();
     ageController.dispose();
     heartRateController.dispose();
@@ -27,45 +54,6 @@ class _AddPatientViewState extends State<AddPatientView> {
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
-  }
-
-  void _savePatient() {
-    if (_formKey.currentState!.validate()) {
-      // التأكد من تحويل النصوص لأرقام بشكل آمن
-      final age = int.tryParse(ageController.text);
-      final heartRate = int.tryParse(heartRateController.text);
-
-      if (age == null || heartRate == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-              content: Text("Age and Heart Rate must be valid numbers"),
-              backgroundColor: Colors.red),
-        );
-        return;
-      }
-
-      // التأكد إن demoPatients موجود ومهيأ
-      final newPatient = Patient(
-        name: nameController.text,
-        id: "P00${demoPatients.length + 1}",
-        email: emailController.text,
-        password: passwordController.text,
-        age: age,
-        heartRate: heartRate,
-        bloodPressure: bpController.text,
-        emgStatus: "Normal",
-      );
-
-      demoPatients.add(newPatient); // إضافة المريض للقائمة
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text("Patient added successfully!"),
-            backgroundColor: Colors.green),
-      );
-
-      Navigator.pop(context, true); // العودة للشاشة السابقة
-    }
   }
 
   @override
@@ -83,27 +71,69 @@ class _AddPatientViewState extends State<AddPatientView> {
           child: SingleChildScrollView(
             child: Column(
               children: [
-                _buildTextField(nameController, "Full Name"),
+                TextFormField(
+                  controller: nameController,
+                  decoration: const InputDecoration(labelText: "Full Name"),
+                  validator: (value) => value == null || value.isEmpty
+                      ? "Please enter name"
+                      : null,
+                ),
                 const SizedBox(height: 15),
-                _buildTextField(ageController, "Age", isNumber: true),
+                TextFormField(
+                  controller: ageController,
+                  decoration: const InputDecoration(labelText: "Age"),
+                  keyboardType: TextInputType.number,
+                  validator: (value) => value == null || value.isEmpty
+                      ? "Please enter age"
+                      : null,
+                ),
                 const SizedBox(height: 15),
-                _buildTextField(heartRateController, "Heart Rate (bpm)",
-                    isNumber: true),
+                TextFormField(
+                  controller: heartRateController,
+                  decoration:
+                      const InputDecoration(labelText: "Heart Rate (bpm)"),
+                  keyboardType: TextInputType.number,
+                  validator: (value) => value == null || value.isEmpty
+                      ? "Please enter heart rate"
+                      : null,
+                ),
                 const SizedBox(height: 15),
-                _buildTextField(bpController, "Blood Pressure (e.g. 120/80)"),
+                TextFormField(
+                  controller: bpController,
+                  decoration: const InputDecoration(
+                      labelText: "Blood Pressure (e.g. 120/80)"),
+                  validator: (value) => value == null || value.isEmpty
+                      ? "Please enter blood pressure"
+                      : null,
+                ),
                 const SizedBox(height: 15),
-                _buildTextField(emailController, "Patient Email"),
+                TextFormField(
+                  controller: emailController,
+                  decoration: const InputDecoration(labelText: "Patient Email"),
+                  validator: (value) => value == null || value.isEmpty
+                      ? "Please enter email"
+                      : null,
+                ),
                 const SizedBox(height: 15),
-                _buildTextField(passwordController, "Patient Password",
-                    isPassword: true),
+                TextFormField(
+                  controller: passwordController,
+                  decoration:
+                      const InputDecoration(labelText: "Patient Password"),
+                  obscureText: true,
+                  validator: (value) => value == null || value.isEmpty
+                      ? "Please enter password"
+                      : null,
+                ),
                 const SizedBox(height: 30),
                 SizedBox(
                   width: double.infinity,
                   height: 50,
                   child: ElevatedButton(
                     onPressed: _savePatient,
-                    child: const Text("Save Patient",
-                        style: TextStyle(fontSize: 18)),
+                    child: const Text(
+                      "Save Patient",
+                      style: TextStyle(fontSize: 18),
+                    ),
                   ),
                 ),
               ],
@@ -111,19 +141,6 @@ class _AddPatientViewState extends State<AddPatientView> {
           ),
         ),
       ),
-    );
-  }
-
-  // دالة لتقليل التكرار في TextFormField
-  Widget _buildTextField(TextEditingController controller, String label,
-      {bool isNumber = false, bool isPassword = false}) {
-    return TextFormField(
-      controller: controller,
-      decoration: InputDecoration(labelText: label),
-      keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-      obscureText: isPassword,
-      validator: (value) =>
-          (value == null || value.isEmpty) ? "Please enter $label" : null,
     );
   }
 }
