@@ -1,0 +1,32 @@
+name: stroke_rehab_emg_app
+description: A Flutter app for stroke rehabilitation using EMG signals
+publish_to: "none" # لمنع النشر على pub.dev
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.5
+  provider: ^6.1.1
+  google_fonts: ^6.2.1
+  intl: ^0.18.1
+  firebase_core: ^2.25.4
+  firebase_auth: ^4.17.4
+  cloud_firestore: ^4.15.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0
+
+flutter:
+  uses-material-design: true
+
+  #assets:
+    # لو عندك صور أو ملفات داخل assets/
+    # - assets/images/
+    # - assets/data/
